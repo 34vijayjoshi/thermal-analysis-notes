@@ -248,6 +248,7 @@ footer .src span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:
         <li><b>Filename:</b> <span class="mono">TGA_analysis.pdf</span> — <b>7 pages, all 7 reviewed</b>.</li>
         <li><b>Format:</b> scanned pages with no selectable text layer, so every page was rendered and read visually.</li>
         <li><b>Content:</b> Chapter 12, “Thermal analysis” — Sections 12.1, 12.2, 12.3, 12.3.1 and the start of 12.4; one handwritten instrument diagram; one handwritten calcium oxalate numerical problem.</li>
+        <li><span class="badge web">WEB</span> <b>Textbook identification:</b> Chapter 12, “Thermal analysis”, is <b>consistent with</b> Vogel’s <i>Textbook of Quantitative Chemical Analysis</i>, whose contents list Chapter 12 as “Thermal analysis”. This identifies the likely source book, but does not prove which edition these scanned pages came from.</li>
         <li><b>Book pages visible:</b> 475 and 478 are clear. The heating-rate page appears to be around page 477, but its number is partly cut off.</li>
       </ul>
     </div>
@@ -371,7 +372,7 @@ footer .src span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:
         <text class="lbl-blue" x="430" y="140">final ≈ 68–71% → CuO</text>
         <text class="lbl" x="92" y="318">stepwise loss of 5H₂O</text>
       </svg>
-      <figcaption><b>Fig. 1 — TG curve of CuSO₄·5H₂O, redrawn from the data in Figure 12.1</b> (here % loss increases upward; the book prints 0% at the top). Inflection <b>B</b> sits in the early dehydration, the long <b>36% plateau</b> is anhydrous CuSO₄, inflection <b>C</b> (≈52%) marks the oxysulphate stage, and the curve ends near 68–71% loss as CuO.</figcaption>
+      <figcaption><b>Fig. 1 — TG curve of CuSO₄·5H₂O, redrawn from the data in Figure 12.1</b> (here % loss increases upward; the book prints 0% at the top). Inflection <b>B</b> sits in the early dehydration, the long <b>36% plateau</b> is anhydrous CuSO₄, inflection <b>C</b> (≈52%) marks the oxysulphate stage, and the curve ends near 68–71% loss as CuO forms, with a minor final step toward Cu₂O near 1000–1050&nbsp;°C.</figcaption>
     </figure>
 
     <h3>3.1 Why the plateau sits at 36%</h3>
@@ -409,6 +410,9 @@ footer .src span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:
     <p>Theoretical total loss from CuSO₄·5H₂O to CuO:</p>
     <div class="eq">(249.68 − 79.55) / 249.68 × 100 ≈ 68.14%</div>
     <p>This agrees reasonably with the ≈69–71% final loss in the old textbook figure, and the inflection near 52% is consistent with the intermediate oxysulphate. Published work also places CuSO₄ decomposition through an oxysulphate in roughly the 600–880&nbsp;°C region, depending on conditions.</p>
+    <p><span class="badge web">WEB</span> The minor step near <b>1000–1050&nbsp;°C</b>, taking the total loss to about <b>71%</b>, fits a further change: copper(II) oxide decomposing to copper(I) oxide at about <b>1026&nbsp;°C in air</b>:</p>
+    <div class="eq">2CuO → Cu₂O + ½O₂</div>
+    <p>Complete conversion of the original CuSO₄·5H₂O to Cu₂O corresponds to a theoretical total loss of about <b>71.3%</b>, matching that final step in the figure.</p>
     <div class="callout heat"><p><b>Exam caution:</b> never memorise one exact decomposition temperature without stating the experimental conditions — TG temperatures are condition-dependent.</p></div>
   </section>
 
@@ -464,7 +468,7 @@ footer .src span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:
     <h3>4.2 Furnace atmosphere</h3>
     <p><span class="badge pdf">PDF</span> The surrounding gas can profoundly affect the temperature of a decomposition stage. Example: calcium carbonate decomposes at a much higher temperature in carbon dioxide than in nitrogen.</p>
     <div class="eq">CaCO₃(s) ⇌ CaO(s) + CO₂(g)</div>
-    <p><span class="badge web">WEB</span> CO₂ is a product of the reaction. Raising the CO₂ pressure shifts the equilibrium back toward CaCO₃, so a higher temperature is needed; sweeping CO₂ away with a flowing inert gas helps the reaction proceed.</p>
+    <p><span class="badge web">WEB</span> By <b>Le Chatelier’s principle</b>, CO₂ is a product of the reaction, so raising the CO₂ pressure shifts the equilibrium back toward CaCO₃ and a higher temperature is needed for decomposition; sweeping CO₂ away with a flowing inert gas helps the reaction proceed.</p>
     <h4>Normal function of the atmosphere</h4>
     <p><span class="badge pdf">PDF</span> It removes gaseous products so the gas surrounding the sample stays as constant as possible. Some modern thermobalances instead heat the sample <b>in vacuo</b> for a controlled environment.</p>
     <div class="table-wrap"><table>
@@ -580,7 +584,7 @@ footer .src span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:
     </ol>
 
     <h3>6.1 Purity and thermal stability of standards</h3>
-    <p>TG is valuable for assessing material purity. Primary standards used in titrimetric analysis that have been examined include <b>sodium carbonate</b>, <b>sodium tetraborate</b> and <b>potassium hydrogenphthalate</b>. Many primary standards absorb appreciable water from moist air; TG shows how much water has been absorbed, at what temperature it is removed, the most suitable drying temperature, and whether drying might also decompose the standard.</p>
+    <p>TG is valuable for assessing material purity. Primary standards used in titrimetric analysis that have been examined include <b>sodium carbonate, Na₂CO₃</b>; <b>sodium tetraborate</b> (the common borax standard is usually the decahydrate, <b>Na₂B₄O₇·10H₂O</b> — check the hydrate before quoting a formula); and <b>potassium hydrogenphthalate, KHP (C₈H₅KO₄)</b>. Many primary standards absorb appreciable water from moist air; TG shows how much water has been absorbed, at what temperature it is removed, the most suitable drying temperature, and whether drying might also decompose the standard.</p>
 
     <h3>6.2 The EDTA example</h3>
     <p><span class="badge pdf">PDF</span> <b>Wendlandt</b> studied the thermal stability of EDTA free acid and disodium EDTA dihydrate, Na₂EDTA·2H₂O. Findings:</p>
