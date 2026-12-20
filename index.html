@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Thermal Analysis Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f5; --surface:#ffffff; --surface2:#e6edf2; --ink:#14202b; --muted:#526575;
+  --line:#c9d6df; --copper:#0e6ea8; --copper-deep:#0a4d78; --heat:#d95d1e; --heat-soft:#fdeadd;
+  --blue-soft:#e1eff8; --good:#177245; --warn-bg:#fff3d6; --warn-line:#e3b341; --warn-ink:#6b4e00;
+  --code-bg:#14202b; --code-ink:#e8f3fa;
+  --shadow:0 10px 30px rgba(20,50,75,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d151c; --surface:#16222c; --surface2:#1c2c39; --ink:#e8f0f5; --muted:#a7bccb;
+    --line:#2c4254; --copper:#4db2e8; --copper-deep:#8fd0f5; --heat:#ff8a4c; --heat-soft:#3a2417;
+    --blue-soft:#17374d; --good:#5fd598; --warn-bg:#332a12; --warn-line:#8a6d1f; --warn-ink:#f2d98c;
+    --code-bg:#081018; --code-ink:#d9ecf7; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:16.5px;line-height:1.65;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,summary,input{min-height:40px}
+a{color:var(--copper-deep);overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;line-height:1.15;margin:0}
+p{margin:.55em 0}
+ul,ol{margin:.5em 0;padding-left:1.35em}
+li{margin:.32em 0}
+sub,sup{font-size:.72em}
+.mono{font-family:"IBM Plex Mono",monospace}
+
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--copper),var(--heat));width:0;z-index:60}
+.topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center}
+.topbar .brand{font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.topbar .brand b{color:var(--heat)}
+.searchbox{flex:1;display:flex;gap:8px;min-width:0}
+.searchbox input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem}
+.searchbox button{padding:9px 14px;border:0;border-radius:10px;background:var(--copper);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+@media(prefers-color-scheme:dark){.searchbox button{color:#081018}}
+#search-results{max-width:980px;margin:0 auto;padding:0 16px}
+#search-results:not(:empty){padding-bottom:12px}
+#search-results a{display:block;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-top:8px;text-decoration:none;color:var(--ink)}
+#search-results a span{color:var(--muted);font-size:.88rem;display:block}
+.chips{max-width:980px;margin:0 auto;padding:10px 16px 12px;display:flex;flex-wrap:wrap;gap:8px}
+.chips a{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:.88rem;font-weight:500}
+.chips a:hover{border-color:var(--copper);color:var(--copper-deep)}
+
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 64px}
+
+/* hero */
+.hero{padding:34px 0 8px}
+.hero .kicker{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--heat);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.hero h1{font-size:clamp(2.1rem,6vw,3.4rem);margin:.18em 0 .25em}
+.hero h1 .blue{color:var(--copper)}
+.hero .lede{font-size:1.08rem;color:var(--muted);max-width:46em}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat .n{font-family:"Source Serif 4",serif;font-size:1.7rem;font-weight:700;color:var(--copper-deep);line-height:1}
+.stat .l{font-size:.83rem;color:var(--muted);margin-top:5px;line-height:1.4}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+
+.callout{border-radius:14px;padding:16px 18px;margin:18px 0;border:1px solid var(--line);background:var(--surface)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
+.callout.warn strong{color:inherit}
+.callout.heat{background:var(--heat-soft);border-color:color-mix(in srgb,var(--heat) 45%,transparent)}
+.callout.blue{background:var(--blue-soft)}
+.callout h3{font-size:1.08rem;margin-bottom:.35em}
+.callout p:first-of-type{margin-top:0}
+.callout p:last-child{margin-bottom:0}
+
+section{margin-top:44px;scroll-margin-top:150px}
+.sec-head{display:flex;gap:14px;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
+.sec-num{font-family:"IBM Plex Mono",monospace;font-weight:600;color:#fff;background:var(--heat);border-radius:8px;padding:3px 9px;font-size:.9rem;flex:none}
+@media(prefers-color-scheme:dark){.sec-num{color:#1a0e04}}
+.sec-head h2{font-size:clamp(1.45rem,4vw,2rem)}
+section h3{font-size:1.22rem;margin:26px 0 6px;color:var(--copper-deep)}
+section h4{font-size:1.02rem;margin:18px 0 4px}
+.badge{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:.7rem;font-weight:600;letter-spacing:.03em;padding:2px 7px;border-radius:999px;vertical-align:2px;margin-right:6px}
+.badge.pdf{background:var(--copper);color:#fff}
+.badge.web{background:var(--heat);color:#fff}
+@media(prefers-color-scheme:dark){.badge.pdf,.badge.web{color:#081018}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem;color:var(--muted);margin:10px 0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.card h3{margin-top:0}
+.eq{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px 16px;margin:12px 0;font-family:"IBM Plex Mono",monospace;font-size:.98rem;overflow-wrap:anywhere;text-align:center;line-height:1.7}
+.eq.left{text-align:left}
+.big-quote{font-family:"Source Serif 4",serif;font-size:1.25rem;line-height:1.45;border-left:4px solid var(--heat);padding:6px 0 6px 16px;margin:18px 0}
+
+.table-wrap{margin:14px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:.93rem;table-layout:auto}
+th{background:var(--surface2);text-align:left;padding:10px 12px;font-weight:600;line-height:1.4}
+td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;line-height:1.5}
+tr td:first-child{font-weight:600}
+@media(max-width:640px){
+  table{font-size:.86rem}
+  th,td{padding:8px 8px}
+}
+
+figure{margin:18px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:.9rem;color:var(--muted);margin-top:10px;line-height:1.55}
+figcaption b{color:var(--ink)}
+.axis{stroke:var(--muted);stroke-width:1.4}
+.grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.curve{fill:none;stroke:var(--copper);stroke-width:3.2;stroke-linecap:round}
+.curve-heat{fill:none;stroke:var(--heat);stroke-width:3.2;stroke-linecap:round}
+.dash{stroke-dasharray:6 5}
+.lbl{font-family:"IBM Plex Mono",monospace;font-size:12.5px;fill:var(--muted)}
+.lbl-ink{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;fill:var(--ink)}
+.lbl-blue{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;fill:var(--copper-deep)}
+.lbl-heat{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;fill:var(--heat)}
+.pt{fill:var(--heat);stroke:var(--surface);stroke-width:2}
+.box{fill:var(--surface2);stroke:var(--copper);stroke-width:1.6}
+.box-heat{fill:var(--heat-soft);stroke:var(--heat);stroke-width:1.6}
+.wire{stroke:var(--muted);stroke-width:1.6;fill:none}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.mini h4{margin-top:0;color:var(--copper-deep)}
+.mini p:last-child{margin-bottom:0}
+
+.stage{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+.stage .disc{flex:none;width:52px;height:52px;border-radius:50%;background:var(--copper);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Source Serif 4",serif;font-weight:700;font-size:1.15rem}
+@media(prefers-color-scheme:dark){.stage .disc{color:#081018}}
+.stage h3{margin-top:2px}
+.stage .meta{font-family:"IBM Plex Mono",monospace;font-size:.85rem;color:var(--heat);font-weight:600}
+
+.defs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:720px){.defs{grid-template-columns:1fr}}
+.def-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.def-card dt{font-weight:700;color:var(--copper-deep)}
+.def-card dd{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+.def-card[hidden]{display:none}
+#def-count{font-size:.9rem;color:var(--muted);margin-top:8px}
+
+.exam{counter-reset:exam;list-style:none;padding:0}
+.exam li{counter-increment:exam;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 16px 13px 58px;position:relative;margin:10px 0}
+.exam li::before{content:counter(exam);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--heat-soft);color:var(--heat);font-family:"IBM Plex Mono",monospace;font-weight:600;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+
+details.qa{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+details.qa summary{cursor:pointer;padding:15px 18px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:center}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary .q{font-family:"IBM Plex Mono",monospace;color:var(--heat);flex:none}
+details.qa summary .tap{margin-left:auto;font-size:.78rem;color:var(--muted);font-weight:500;flex:none}
+details.qa[open] summary{border-bottom:1px solid var(--line);background:var(--surface2)}
+details.qa[open] summary .tap{display:none}
+details.qa .ans{padding:6px 18px 16px}
+
+.revision{background:var(--code-bg);color:var(--code-ink);border-radius:18px;padding:22px;margin-top:16px}
+.revision h3{color:#ffb287;margin-top:0}
+.revision ul{columns:2;column-gap:34px}
+@media(max-width:720px){.revision ul{columns:1}}
+.revision li{break-inside:avoid}
+.revision b{color:#fff}
+
+footer{margin-top:52px;border-top:2px solid var(--ink);padding-top:18px}
+footer h2{font-size:1.4rem;margin-bottom:8px}
+footer .src{font-family:"IBM Plex Mono",monospace;font-size:.82rem;margin:10px 0;overflow-wrap:anywhere;line-height:1.6}
+footer .src span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:.9rem;color:var(--muted)}
+.totop{display:inline-flex;align-items:center;min-height:40px;margin-top:18px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600}
+.mobile-contents{display:none}
+@media(max-width:720px){
+  .chips{display:none}
+  .mobile-contents{display:block;max-width:980px;margin:14px auto 0;padding:0 16px}
+  .mobile-contents details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 16px}
+  .mobile-contents summary{cursor:pointer;font-weight:700;display:flex;align-items:center}
+  .mobile-contents nav{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 14px}
+  .mobile-contents nav a{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:.88rem}
+  section{scroll-margin-top:84px}
+}
+@media print{
+  .topbar,#progress,.totop{display:none}
+  body{background:#fff}
+  section{scroll-margin-top:0}
+  details.qa .ans{display:block}
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">TG<b>·</b>DTA<b>·</b>DSC</div>
+    <form class="searchbox" id="search-form" role="search">
+      <input id="search-input" type="search" placeholder="Search notes — try “plateau”, “EDTA”, “decrepitation”…" aria-label="Search these notes">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+  <div id="search-results" aria-live="polite"></div>
+  <nav class="chips" aria-label="Contents">
+    <a href="#coverage">PDF coverage</a>
+    <a href="#intro">1 · Introduction</a>
+    <a href="#tg">2 · Thermogravimetry</a>
+    <a href="#cuso4">3 · CuSO₄·5H₂O</a>
+    <a href="#factors">4 · Factors</a>
+    <a href="#instruments">5 · Instruments</a>
+    <a href="#applications">6 · Applications</a>
+    <a href="#oxalate">7 · CaC₂O₄·H₂O problem</a>
+    <a href="#definitions">8 · Definitions</a>
+    <a href="#values">9 · Names &amp; values</a>
+    <a href="#exam">10 · Exam points</a>
+    <a href="#practice">11 · Practice Q&amp;A</a>
+    <a href="#revision">12 · Quick revision</a>
+    <a href="#sources">Sources</a>
+  </nav>
+</header>
+<div class="mobile-contents"><details><summary>☰ Contents — jump to a section</summary><nav aria-label="Contents (mobile)">
+<a href="#coverage">PDF coverage</a><a href="#intro">1 · Introduction</a><a href="#tg">2 · Thermogravimetry</a><a href="#cuso4">3 · CuSO₄·5H₂O</a><a href="#factors">4 · Factors</a><a href="#instruments">5 · Instruments</a><a href="#applications">6 · Applications</a><a href="#oxalate">7 · CaC₂O₄·H₂O problem</a><a href="#definitions">8 · Definitions</a><a href="#values">9 · Names &amp; values</a><a href="#exam">10 · Exam points</a><a href="#practice">11 · Practice Q&amp;A</a><a href="#revision">12 · Quick revision</a><a href="#sources">Sources</a>
+</nav></details></div>
+
+<main class="wrap" id="top">
+
+  <div class="hero">
+    <div class="kicker">Chapter 12 · Study notes</div>
+    <h1>Thermal <span class="blue">Analysis</span></h1>
+    <p class="lede">Thermogravimetry, DTA, DSC and evolved-gas analysis — what each technique measures, how to read a TG curve, what distorts the result, and two worked decompositions: copper sulphate pentahydrate and calcium oxalate monohydrate.</p>
+    <div class="stats">
+      <div class="stat"><div class="n">7 / 7</div><div class="l">PDF pages reviewed, read visually (scanned, no text layer)</div></div>
+      <div class="stat"><div class="n">4</div><div class="l">Techniques compared: TG, DTA, DSC, EGA</div></div>
+      <div class="stat"><div class="n">36.1%</div><div class="l">Mass lost when CuSO₄·5H₂O fully dehydrates</div></div>
+      <div class="stat"><div class="n">38.4%</div><div class="l">CaO residue left from CaC₂O₄·H₂O</div></div>
+    </div>
+    <div class="legend">
+      <span><span class="badge pdf">PDF</span> taken from your uploaded pages</span>
+      <span><span class="badge web">WEB</span> added or checked against web sources</span>
+    </div>
+  </div>
+
+  <section id="coverage">
+    <div class="sec-head"><span class="sec-num">§</span><h2>About the source PDF</h2></div>
+    <div class="card">
+      <h3>What was reviewed</h3>
+      <ul>
+        <li><b>Filename:</b> <span class="mono">TGA_analysis.pdf</span> — <b>7 pages, all 7 reviewed</b>.</li>
+        <li><b>Format:</b> scanned pages with no selectable text layer, so every page was rendered and read visually.</li>
+        <li><b>Content:</b> Chapter 12, “Thermal analysis” — Sections 12.1, 12.2, 12.3, 12.3.1 and the start of 12.4; one handwritten instrument diagram; one handwritten calcium oxalate numerical problem.</li>
+        <li><b>Book pages visible:</b> 475 and 478 are clear. The heating-rate page appears to be around page 477, but its number is partly cut off.</li>
+      </ul>
+    </div>
+    <div class="callout warn">
+      <h3>⚠ This is not the complete chapter</h3>
+      <p>Intervening book pages are missing from the PDF, so these notes cover <b>everything present in the 7 uploaded pages</b> — they cannot honestly be called complete notes for the whole textbook chapter. Missing material:</p>
+      <ol>
+        <li>The detailed discussion immediately after Figure 12.1.</li>
+        <li>Any material before the “Heating rate” heading, possibly including Figure 12.2.</li>
+        <li>Lukaszewski and Redfern’s criteria stop at point <b>(b)</b>; later points are absent.</li>
+        <li>Most of the instrument discussion after Section 12.3.1.</li>
+        <li>Section 12.4 begins on PDF page 6, but the bottom line is cut off and the rest of the applications section is missing.</li>
+        <li>Section 12.13, mentioned for further reading, is not included.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="intro">
+    <div class="sec-head"><span class="sec-num">1</span><h2>Introduction to thermal analysis</h2></div>
+
+    <h3>1.1 Why thermal methods are included</h3>
+    <p><span class="badge pdf">PDF</span> Thermogravimetry connects classical gravimetric analysis with the other thermal methods, and is often used alongside techniques such as DTA, DSC and evolved-gas analysis. The chapter gives only limited coverage because thermal analysis is a very wide field.</p>
+
+    <h3>1.2 Definition</h3>
+    <p><span class="badge pdf">PDF</span> Thermal methods measure changes in the physical and/or chemical properties of a substance as temperature changes — changes in <b>mass</b>, in <b>energy or heat flow</b>, in <b>temperature difference</b>, and gases evolved during heating.</p>
+    <p>Thermomechanical analysis (<b>TMA</b>) measures dimensional changes with temperature, but the book excludes it from detailed discussion.</p>
+    <p><span class="badge web">WEB CHECK</span> The modern ICTAC/IUPAC definition says much the same: thermal analysis studies the relationship between a sample property and its temperature while the sample is heated or cooled in a controlled manner.</p>
+
+    <h3>1.3 The four techniques in the chapter</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Technique</th><th>Full name</th><th>Property measured</th><th>Main information</th></tr></thead>
+      <tbody>
+        <tr><td>TG / TGA</td><td>Thermogravimetry / thermogravimetric analysis</td><td>Mass change vs temperature or time</td><td>Dehydration, decomposition, oxidation, volatile loss, residue</td></tr>
+        <tr><td>DTA</td><td>Differential thermal analysis</td><td>Temperature difference, sample vs reference</td><td>Endothermic and exothermic events</td></tr>
+        <tr><td>DSC</td><td>Differential scanning calorimetry</td><td>Difference in energy / heat-flow input, sample vs reference</td><td>Melting, crystallisation, glass transition, reaction enthalpy, heat capacity</td></tr>
+        <tr><td>EGA</td><td>Evolved gas analysis</td><td>Identity and/or amount of volatile products</td><td>Which gases leave the sample during heating</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="grid2">
+      <div class="mini">
+        <h4>Thermogravimetry — TG</h4>
+        <p><span class="badge pdf">PDF</span> The change in weight of a substance is recorded as a function of temperature or time. Modern terminology normally says <b>mass</b>, not weight. The graph is a <b>TG curve</b> or <b>thermogram</b>.</p>
+      </div>
+      <div class="mini">
+        <h4>Differential thermal analysis — DTA</h4>
+        <p><span class="badge pdf">PDF</span> The temperature difference between sample and reference is measured while both follow the same controlled temperature programme:</p>
+        <div class="eq">ΔT = T<sub>sample</sub> − T<sub>reference</sub></div>
+        <p><span class="badge web">WEB</span> The reference should be thermally inert over the range — commonly calcined alumina, Al₂O₃.</p>
+      </div>
+      <div class="mini">
+        <h4>Differential scanning calorimetry — DSC</h4>
+        <p><span class="badge pdf">PDF</span> The difference in energy input into sample and reference is measured as a function of temperature under a controlled programme. Two modes are named:</p>
+        <ol><li><b>Power-compensation DSC</b></li><li><b>Heat-flux DSC</b></li></ol>
+        <p><span class="badge web">WEB CHECK</span> This two-mode distinction agrees with IUPAC/ICTAC nomenclature.</p>
+      </div>
+      <div class="mini">
+        <h4>Evolved gas analysis — EGA</h4>
+        <p><span class="badge pdf">PDF</span> Volatile products formed during thermal analysis are evaluated qualitatively and quantitatively.</p>
+        <p><span class="badge web">WEB</span> Modern TG is often coupled to FTIR or mass spectrometry (<b>TG–FTIR</b>, <b>TG–MS</b>) — important because mass loss alone does not prove which gas was lost.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tg">
+    <div class="sec-head"><span class="sec-num">2</span><h2>Thermogravimetry</h2></div>
+
+    <h3>2.1 What the instrument needs</h3>
+    <p><span class="badge pdf">PDF</span> A thermogravimetric instrument needs a <b>precision balance</b> (the thermobalance), a <b>furnace</b>, a <b>temperature programme</b> (commonly a linear rise with time), a <b>sample holder or crucible</b>, and a <b>recording/output system</b>.</p>
+
+    <h3>2.2 TG and DTG curves</h3>
+    <p><b>TG curve:</b> mass, percentage mass remaining, or percentage mass loss (vertical axis) against temperature or time (horizontal axis).</p>
+    <p><b>DTG</b> (derivative thermogravimetry) plots the first derivative of the TG curve:</p>
+    <div class="eq">dm/dT &nbsp;&nbsp;or&nbsp;&nbsp; dm/dt</div>
+    <p><span class="badge web">WEB</span> DTG peaks mark where the rate of mass loss is greatest, and help separate overlapping decomposition steps.</p>
+
+    <h3>2.3 Reading a TG curve</h3>
+    <p><span class="badge pdf">PDF · FIG 12.1</span></p>
+    <ul>
+      <li><b>Horizontal portions (plateaus):</b> no appreciable mass loss — the material present is comparatively stable in that region.</li>
+      <li><b>Curved or sloping portions:</b> mass is being lost.</li>
+      <li><b>Inflection points:</b> the slope changes, suggesting one process is ending and another beginning, or that steps overlap.</li>
+    </ul>
+    <div class="callout heat">
+      <h3>Always check the vertical-axis label</h3>
+      <p>If it is <b>% mass remaining</b>, the curve <b>falls</b> during decomposition. If it is <b>% mass loss</b>, the curve <b>rises</b>. Figure 12.1 plots weight loss (%) with 0% at the top and 100% at the bottom, so its curve moves downward on the printed axis.</p>
+    </div>
+  </section>
+
+  <section id="cuso4">
+    <div class="sec-head"><span class="sec-num">3</span><h2>Figure 12.1 — Copper sulphate pentahydrate</h2></div>
+    <p>The PDF shows the TG curve of CuSO₄·5H₂O: temperature roughly 100–1100&nbsp;°C on the horizontal axis, weight loss 0–100% on the vertical. Key features: a long plateau at about <b>36% mass loss</b>, inflection <b>B</b> during early dehydration, inflection <b>C</b> at about <b>52% mass loss</b> during high-temperature decomposition, and a final loss of roughly <b>69–71%</b> in the printed figure.</p>
+
+    <figure>
+      <svg viewBox="0 0 640 400" role="img" aria-label="TG curve of copper sulphate pentahydrate: percentage mass loss rises in steps to a 36 percent plateau, then to about 52 percent at inflection C and finally about 68 percent">
+        <line class="grid" x1="70" y1="60" x2="600" y2="60"/>
+        <line class="grid" x1="70" y1="130" x2="600" y2="130"/>
+        <line class="grid" x1="70" y1="200" x2="600" y2="200"/>
+        <line class="grid" x1="70" y1="270" x2="600" y2="270"/>
+        <line class="axis" x1="70" y1="40" x2="70" y2="340"/>
+        <line class="axis" x1="70" y1="340" x2="600" y2="340"/>
+        <text class="lbl" x="30" y="345">0</text>
+        <text class="lbl" x="22" y="275">25</text>
+        <text class="lbl" x="22" y="205">50</text>
+        <text class="lbl" x="22" y="135">75</text>
+        <text class="lbl" x="16" y="65">100</text>
+        <text class="lbl" x="70" y="362">100</text>
+        <text class="lbl" x="205" y="362">350</text>
+        <text class="lbl" x="345" y="362">600</text>
+        <text class="lbl" x="480" y="362">850</text>
+        <text class="lbl" x="565" y="362">1100 °C</text>
+        <text class="lbl-ink" x="8" y="30">% loss</text>
+        <!-- curve: y = 340 - loss*2.8 ; 36% -> 239, 52% -> 194, 68% -> 150 -->
+        <path class="curve" d="M78,338 C110,336 118,300 140,272 C152,257 160,252 176,246 C205,236 250,238 330,239 C390,240 420,232 448,208 C462,196 472,193 486,182 C520,156 560,150 596,149"/>
+        <line class="grid" x1="70" y1="239" x2="330" y2="239"/>
+        <circle class="pt" cx="160" cy="252" r="6"/>
+        <text class="lbl-heat" x="146" y="232">B</text>
+        <circle class="pt" cx="472" cy="193" r="6"/>
+        <text class="lbl-heat" x="482" y="188">C ≈ 52%</text>
+        <text class="lbl-blue" x="215" y="224">36% plateau → CuSO₄</text>
+        <text class="lbl-blue" x="430" y="140">final ≈ 68–71% → CuO</text>
+        <text class="lbl" x="92" y="318">stepwise loss of 5H₂O</text>
+      </svg>
+      <figcaption><b>Fig. 1 — TG curve of CuSO₄·5H₂O, redrawn from the data in Figure 12.1</b> (here % loss increases upward; the book prints 0% at the top). Inflection <b>B</b> sits in the early dehydration, the long <b>36% plateau</b> is anhydrous CuSO₄, inflection <b>C</b> (≈52%) marks the oxysulphate stage, and the curve ends near 68–71% loss as CuO.</figcaption>
+    </figure>
+
+    <h3>3.1 Why the plateau sits at 36%</h3>
+    <p><span class="badge web">WEB + CALCULATION</span></p>
+    <div class="eq left">
+      M(CuSO₄·5H₂O) ≈ 249.68 g mol⁻¹<br>
+      5 × H₂O = 5 × 18.015 = 90.08 g mol⁻¹<br>
+      Loss on complete dehydration = 90.08 / 249.68 × 100 ≈ <b>36.08%</b>
+    </div>
+    <p>So the plateau near 36% is mainly anhydrous copper sulphate:</p>
+    <div class="eq">CuSO₄·5H₂O → CuSO₄ + 5H₂O</div>
+    <p>Dehydration is stepwise:</p>
+    <div class="eq left">
+      CuSO₄·5H₂O → CuSO₄·3H₂O + 2H₂O<br>
+      CuSO₄·3H₂O → CuSO₄·H₂O + 2H₂O<br>
+      CuSO₄·H₂O → CuSO₄ + H₂O
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Step</th><th>Water lost</th><th>Step loss</th><th>Cumulative loss</th><th>Solid remaining</th></tr></thead>
+      <tbody>
+        <tr><td>Pentahydrate → trihydrate</td><td>2H₂O</td><td>14.43%</td><td>14.43%</td><td>CuSO₄·3H₂O</td></tr>
+        <tr><td>Trihydrate → monohydrate</td><td>2H₂O</td><td>14.43%</td><td>28.86%</td><td>CuSO₄·H₂O</td></tr>
+        <tr><td>Monohydrate → anhydrous salt</td><td>1H₂O</td><td>7.22%</td><td>36.08%</td><td>CuSO₄</td></tr>
+      </tbody>
+    </table></div>
+    <p>Exact step temperatures depend on heating rate, atmosphere, particle size and sample-holder geometry. Research reports dehydration in three steps, with the first four waters lost at lower temperatures and the fifth at a considerably higher temperature.</p>
+
+    <h3>3.2 High-temperature decomposition</h3>
+    <p><span class="badge web">WEB</span> At higher temperature anhydrous CuSO₄ decomposes toward CuO with loss of sulphur trioxide, commonly through an oxysulphate intermediate:</p>
+    <div class="eq left">
+      2CuSO₄ → CuO·CuSO₄ + SO₃<br>
+      CuO·CuSO₄ → 2CuO + SO₃<br>
+      Overall: CuSO₄ → CuO + SO₃
+    </div>
+    <p>Theoretical total loss from CuSO₄·5H₂O to CuO:</p>
+    <div class="eq">(249.68 − 79.55) / 249.68 × 100 ≈ 68.14%</div>
+    <p>This agrees reasonably with the ≈69–71% final loss in the old textbook figure, and the inflection near 52% is consistent with the intermediate oxysulphate. Published work also places CuSO₄ decomposition through an oxysulphate in roughly the 600–880&nbsp;°C region, depending on conditions.</p>
+    <div class="callout heat"><p><b>Exam caution:</b> never memorise one exact decomposition temperature without stating the experimental conditions — TG temperatures are condition-dependent.</p></div>
+  </section>
+
+  <section id="factors">
+    <div class="sec-head"><span class="sec-num">4</span><h2>Factors affecting TG results</h2></div>
+    <p>The PDF discusses four: <b>heating rate</b>, <b>furnace atmosphere</b>, <b>crucible geometry</b> and <b>sample characteristics</b>.</p>
+
+    <h3>4.1 Heating rate</h3>
+    <p><span class="badge pdf">PDF</span> Faster heating shifts decomposition to a higher recorded temperature. For a single-step decomposition, curve <b>AB</b> is slow heating and <b>CD</b> is faster heating; T<sub>A</sub> and T<sub>C</sub> are the starting temperatures, T<sub>B</sub> and T<sub>D</sub> the finishing temperatures:</p>
+    <div class="eq">T<sub>A</sub> &lt; T<sub>C</sub> &nbsp;&nbsp;·&nbsp;&nbsp; T<sub>B</sub> &lt; T<sub>D</sub> &nbsp;&nbsp;·&nbsp;&nbsp; T<sub>B</sub> − T<sub>A</sub> &lt; T<sub>D</sub> − T<sub>C</sub></div>
+    <p>Meaning: decomposition <b>starts later</b>, <b>finishes later</b>, and the decomposition <b>interval widens</b> at the faster rate.</p>
+
+    <figure>
+      <svg viewBox="0 0 640 380" role="img" aria-label="Heating rate effect: slow heating curve AB decomposes earlier and over a narrower interval than fast heating curve CD">
+        <line class="grid" x1="70" y1="110" x2="600" y2="110"/>
+        <line class="grid" x1="70" y1="210" x2="600" y2="210"/>
+        <line class="axis" x1="70" y1="40" x2="70" y2="320"/>
+        <line class="axis" x1="70" y1="320" x2="600" y2="320"/>
+        <text class="lbl-ink" x="8" y="30">% remaining</text>
+        <text class="lbl" x="540" y="345">temperature →</text>
+        <text class="lbl" x="38" y="76">100</text>
+        <text class="lbl" x="48" y="315">residue</text>
+        <!-- slow AB: drop x 190->300 ; fast CD: drop x 320->490 -->
+        <path class="curve" d="M80,70 L190,70 C225,72 240,120 262,180 C280,230 292,262 310,264 L600,264"/>
+        <path class="curve-heat dash" d="M80,70 L330,70 C385,74 415,130 445,185 C470,232 488,260 510,264 L600,264"/>
+        <circle class="pt" cx="190" cy="70" r="6"/><text class="lbl-blue" x="178" y="56">A</text>
+        <circle class="pt" cx="310" cy="264" r="6"/><text class="lbl-blue" x="300" y="292">B</text>
+        <circle class="pt" cx="330" cy="70" r="6"/><text class="lbl-heat" x="322" y="56">C</text>
+        <circle class="pt" cx="510" cy="264" r="6"/><text class="lbl-heat" x="502" y="292">D</text>
+        <line class="grid" x1="190" y1="70" x2="190" y2="320"/>
+        <line class="grid" x1="310" y1="264" x2="310" y2="320"/>
+        <line class="grid" x1="330" y1="70" x2="330" y2="320"/>
+        <line class="grid" x1="510" y1="264" x2="510" y2="320"/>
+        <text class="lbl-blue" x="176" y="338">T_A</text>
+        <text class="lbl-blue" x="296" y="338">T_B</text>
+        <text class="lbl-heat" x="316" y="358">T_C</text>
+        <text class="lbl-heat" x="496" y="358">T_D</text>
+        <text class="lbl-blue" x="105" y="105">AB · slow</text>
+        <text class="lbl-heat" x="345" y="105">CD · fast</text>
+      </svg>
+      <figcaption><b>Fig. 2 — Effect of heating rate on a single-step decomposition.</b> Slow heating (AB) starts at T<sub>A</sub> and finishes at T<sub>B</sub>; fast heating (CD) starts later (T<sub>C</sub>), finishes later (T<sub>D</sub>), and spans a wider interval: T<sub>A</sub> &lt; T<sub>C</sub>, T<sub>B</sub> &lt; T<sub>D</sub>, T<sub>B</sub>−T<sub>A</sub> &lt; T<sub>D</sub>−T<sub>C</sub>.</figcaption>
+    </figure>
+
+    <h4>Why this happens</h4>
+    <p><span class="badge web">WEB</span> The sample needs time for heat transfer and for the reaction to proceed. At a fast rate the furnace temperature rises before the sample fully reacts, so the recorded event shifts upward and neighbouring steps may merge.</p>
+    <h4>Effect on intermediate compounds</h4>
+    <p><span class="badge pdf">PDF</span> Inflections <b>B</b> and <b>C</b> in the CuSO₄·5H₂O curve may become clearer plateaus at a slower heating rate.</p>
+    <p class="big-quote">Detection of intermediate compounds by TG depends strongly on the heating rate.</p>
+    <p>Slow heating generally separates close steps better, although it takes longer.</p>
+    <h4>Exception</h4>
+    <p><span class="badge pdf">PDF</span> Heating rate has only a small effect for a fast reversible reaction, because equilibrium is approached quickly.</p>
+
+    <h3>4.2 Furnace atmosphere</h3>
+    <p><span class="badge pdf">PDF</span> The surrounding gas can profoundly affect the temperature of a decomposition stage. Example: calcium carbonate decomposes at a much higher temperature in carbon dioxide than in nitrogen.</p>
+    <div class="eq">CaCO₃(s) ⇌ CaO(s) + CO₂(g)</div>
+    <p><span class="badge web">WEB</span> CO₂ is a product of the reaction. Raising the CO₂ pressure shifts the equilibrium back toward CaCO₃, so a higher temperature is needed; sweeping CO₂ away with a flowing inert gas helps the reaction proceed.</p>
+    <h4>Normal function of the atmosphere</h4>
+    <p><span class="badge pdf">PDF</span> It removes gaseous products so the gas surrounding the sample stays as constant as possible. Some modern thermobalances instead heat the sample <b>in vacuo</b> for a controlled environment.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Atmosphere</th><th>Meaning</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Static air</td><td>Surrounding air passes/flows through the furnace without a precisely controlled supply</td><td>Simple oxidative environment</td></tr>
+        <tr><td>Dynamic air</td><td>Compressed air from a cylinder at a measured flow rate</td><td>Controlled oxidative environment</td></tr>
+        <tr><td>Nitrogen gas</td><td>Oxygen-free nitrogen surrounds the sample</td><td>Inert environment; prevents oxidation</td></tr>
+      </tbody>
+    </table></div>
+    <h4>Reactive atmospheres</h4>
+    <p><span class="badge pdf">PDF</span> Humidified air has been used to study decomposition of hydrated metal salts. Water vapour is a product of dehydration, so changing its partial pressure can shift dehydration behaviour.</p>
+    <h4>The convection problem</h4>
+    <p><span class="badge pdf">PDF</span> TG is a dynamic technique: convection currents continually change the local gas atmosphere, and because furnace designs differ, different thermobalances can give noticeably different TG data for the same substance.</p>
+    <div class="callout blue"><p><b>Exam point:</b> always report the atmosphere and gas-flow conditions with TG results.</p></div>
+
+    <h3>4.3 Crucible geometry</h3>
+    <p><span class="badge pdf">PDF</span> Crucible shape can alter the slope of the TG curve. A <b>flat, plate-shaped crucible</b> is generally preferred over a deep, <b>high-form cone-shaped</b> one, because evolved gases diffuse away more easily from a flat crucible.</p>
+    <p><span class="badge web">WEB</span> Material matters too: platinum, alumina and other crucible materials must be chemically compatible with the sample and stable at the final temperature.</p>
+
+    <h3>4.4 Sample characteristics</h3>
+    <p><span class="badge pdf">PDF</span> Results are governed by sample <b>mass</b>, <b>particle size</b>, <b>mode of preparation</b> and previous history — its <b>prehistory</b>.</p>
+    <h4>Large samples</h4>
+    <p>A large sample may deviate from the programmed linear temperature rise — especially in a fast exothermic reaction such as CO evolution during conversion of calcium oxalate to calcium carbonate. A large volume can also impede diffusion of evolved gases through the solid, create temperature gradients inside the sample, delay completion, and broaden or distort the step.</p>
+    <h4>Decrepitation</h4>
+    <p>Some metallic nitrates undergo <b>decrepitation</b> on heating — spitting, spattering or breaking apart, often ejecting small particles. That causes apparent mass loss that is not simply chemical decomposition. Other samples may swell, foam or bubble.</p>
+    <h4>Practical recommendation</h4>
+    <p><span class="badge pdf">PDF</span> Use a <b>small sample mass</b> and <b>particle size as small as practicable</b>.</p>
+    <p><span class="badge web">WEB</span> The sample must still be large and representative enough for reliable measurement — “small” does not mean so small that weighing error or non-representative sampling dominates.</p>
+    <h4>Effect of sample history</h4>
+    <p><span class="badge pdf">PDF</span> Magnesium hydroxide made by precipitation can decompose at a different temperature from naturally occurring magnesium hydroxide. So ascertain the sample’s <b>source</b> and its <b>method of formation or preparation</b>.</p>
+  </section>
+
+  <section id="instruments">
+    <div class="sec-head"><span class="sec-num">5</span><h2>Instruments for thermogravimetry</h2></div>
+
+    <h3>5.1 Good thermobalance design</h3>
+    <p>The PDF begins <b>Lukaszewski and Redfern’s criteria</b> for good thermal-balance design. Only two criteria are present in the uploaded pages:</p>
+    <div class="grid2">
+      <div class="mini"><h4>Criterion (a)</h4><p>The thermobalance should continuously register the sample’s weight change as a function of <b>temperature</b> and <b>time</b>.</p></div>
+      <div class="mini"><h4>Criterion (b)</h4><p>The furnace should reach the maximum temperature required. The book states some modern thermobalances of its period could cover about <b>−150&nbsp;°C to 2400&nbsp;°C</b>.</p></div>
+    </div>
+    <p><span class="badge web">WEB UPDATE</span> Present-day routine TG instruments commonly run from near ambient to about 1000–1200&nbsp;°C, with specialised systems going higher; the range depends on model, furnace and crucible. One current TA Instruments system, for example, is specified to 1200&nbsp;°C with controlled heating rates. Do not quote −150 to 2400&nbsp;°C as the range of every modern TGA instrument.</p>
+
+    <h3>5.2 The handwritten schematic</h3>
+    <p><span class="badge pdf">PDF P.5</span> The diagram labels a vacuum connection, inert-gas inlet, furnace, sample holder inside the furnace, balance connected to the holder, furnace controller, control panel, recorder/output, and a small TG-type curve of percentage weight loss versus temperature.</p>
+
+    <figure>
+      <svg viewBox="0 0 640 400" role="img" aria-label="Thermobalance schematic: furnace with sample holder connected to a balance, inert gas inlet and vacuum connection, furnace controller, control panel and recorder">
+        <!-- furnace -->
+        <rect class="box-heat" x="200" y="60" width="240" height="150" rx="14"/>
+        <text class="lbl-heat" x="288" y="88">FURNACE</text>
+        <rect class="box" x="282" y="118" width="76" height="34" rx="6"/>
+        <text class="lbl-ink" x="292" y="140">sample</text>
+        <text class="lbl" x="278" y="172">sample holder / crucible</text>
+        <!-- gas + vacuum -->
+        <rect class="box" x="30" y="60" width="130" height="52" rx="10"/>
+        <text class="lbl-ink" x="48" y="83">inert-gas</text>
+        <text class="lbl-ink" x="66" y="102">inlet</text>
+        <path class="wire" d="M160,86 L200,86"/>
+        <rect class="box" x="480" y="60" width="130" height="52" rx="10"/>
+        <text class="lbl-ink" x="502" y="83">vacuum</text>
+        <text class="lbl-ink" x="492" y="102">connection</text>
+        <path class="wire" d="M440,86 L480,86"/>
+        <!-- balance -->
+        <path class="wire" d="M320,152 L320,248"/>
+        <rect class="box" x="240" y="248" width="160" height="56" rx="10"/>
+        <text class="lbl-ink" x="272" y="272">BALANCE</text>
+        <text class="lbl" x="258" y="292">continuous mass</text>
+        <!-- controller -->
+        <rect class="box" x="30" y="248" width="150" height="56" rx="10"/>
+        <text class="lbl-ink" x="48" y="272">furnace</text>
+        <text class="lbl-ink" x="44" y="292">controller</text>
+        <path class="wire" d="M105,248 L105,180 L200,180"/>
+        <!-- control panel -->
+        <rect class="box" x="30" y="332" width="150" height="48" rx="10"/>
+        <text class="lbl-ink" x="48" y="361">control panel</text>
+        <path class="wire" d="M105,332 L105,304"/>
+        <!-- recorder -->
+        <rect class="box" x="450" y="248" width="160" height="92" rx="10"/>
+        <text class="lbl-ink" x="478" y="272">recorder /</text>
+        <text class="lbl-ink" x="490" y="292">output</text>
+        <path class="curve" d="M468,322 L505,322 C522,322 528,306 545,302 L592,302"/>
+        <path class="wire" d="M400,276 L450,276"/>
+        <text class="lbl" x="230" y="368">mass vs temperature / time</text>
+      </svg>
+      <figcaption><b>Fig. 3 — Thermobalance schematic, redrawn from the handwritten diagram (PDF p.5).</b> The sample holder sits in the furnace and is linked to the balance; inert gas can be admitted or vacuum applied; the controller runs the temperature programme; the recorder plots mass change against temperature or time.</figcaption>
+    </figure>
+
+    <h4>How the parts work together</h4>
+    <ol>
+      <li>The sample is placed in a holder or crucible.</li>
+      <li>The holder is positioned in the furnace and connected to the balance.</li>
+      <li>The furnace controller follows the selected temperature programme.</li>
+      <li>Inert gas can be admitted, or vacuum applied.</li>
+      <li>The balance continuously detects mass change.</li>
+      <li>The recorder/output plots mass change against temperature or time.</li>
+    </ol>
+    <div class="callout heat">
+      <h3>Correction to the handwritten graph</h3>
+      <p>The sketch labels the vertical axis “% wt. loss” with an upward arrow, but the drawn curve generally falls — that is inconsistent. <b>% mass remaining</b> should fall; <b>% mass loss</b> should rise. In an exam answer, label the axis <b>% mass remaining</b> if you draw the usual falling TG curve.</p>
+    </div>
+  </section>
+
+  <section id="applications">
+    <div class="sec-head"><span class="sec-num">6</span><h2>Applications of thermogravimetry</h2></div>
+    <p><span class="badge pdf">PDF</span> Four applications are especially important to the analyst:</p>
+    <ol>
+      <li>Determining the <b>purity and thermal stability</b> of primary and secondary standards.</li>
+      <li>Investigating correct <b>drying temperatures</b> and suitable <b>weighing forms</b> for gravimetric analysis.</li>
+      <li>Direct application to analytical problems — <b>automatic thermogravimetric analysis</b>.</li>
+      <li>Determining the <b>composition of alloys and mixtures</b>.</li>
+    </ol>
+
+    <h3>6.1 Purity and thermal stability of standards</h3>
+    <p>TG is valuable for assessing material purity. Primary standards used in titrimetric analysis that have been examined include <b>sodium carbonate</b>, <b>sodium tetraborate</b> and <b>potassium hydrogenphthalate</b>. Many primary standards absorb appreciable water from moist air; TG shows how much water has been absorbed, at what temperature it is removed, the most suitable drying temperature, and whether drying might also decompose the standard.</p>
+
+    <h3>6.2 The EDTA example</h3>
+    <p><span class="badge pdf">PDF</span> <b>Wendlandt</b> studied the thermal stability of EDTA free acid and disodium EDTA dihydrate, Na₂EDTA·2H₂O. Findings:</p>
+    <ul>
+      <li>Dehydration of Na₂EDTA·2H₂O begins between <b>110 and 125&nbsp;°C</b>.</li>
+      <li>This supported <b>Blaedel and Knight’s</b> view that it can be safely heated to constant weight at <b>80&nbsp;°C</b>.</li>
+    </ul>
+    <div class="callout blue">
+      <h3>Why this matters</h3>
+      <p>Dry a standard too gently and absorbed water remains, so the weighed amount is inaccurate. Dry it too strongly and water of crystallisation — or the compound itself — may be lost. TG identifies the safe temperature region in between.</p>
+    </div>
+
+    <h3>6.3 Other modern applications</h3>
+    <p><span class="badge web">WEB</span> TG is also used for moisture and volatile content; thermal and oxidative stability; polymer, filler, carbon-black and ash content; decomposition kinetics; hydrate stoichiometry; residue determination; and comparing materials under identical conditions. TA Instruments similarly lists thermal stability, oxidative stability, composition, decomposition kinetics, moisture/volatiles and residue among TGA applications.</p>
+  </section>
+
+  <section id="oxalate">
+    <div class="sec-head"><span class="sec-num">7</span><h2>Worked problem — Calcium oxalate monohydrate</h2></div>
+    <p><span class="badge pdf">PDF P.7 · HANDWRITTEN</span> A sample of calcium oxalate monohydrate, CaC₂O₄·H₂O, is heated at <b>6&nbsp;°C min⁻¹</b>. Observed losses:</p>
+    <ul>
+      <li><b>Stage I:</b> 12.3% between about 100–250&nbsp;°C</li>
+      <li><b>Stage II:</b> 19.2% between 400–500&nbsp;°C</li>
+      <li><b>Stage III:</b> 30.1% between 700–850&nbsp;°C</li>
+    </ul>
+    <p>Draw the qualitative thermogram and identify the species lost at each stage.</p>
+
+    <h3>Molar mass</h3>
+    <div class="eq">M(CaC₂O₄·H₂O) = 40 + 24 + 64 + 18 = 146 g mol⁻¹</div>
+
+    <div class="stage">
+      <div class="disc">I</div>
+      <div>
+        <div class="meta">100–250 °C · −12.3%</div>
+        <h3>Loss of water</h3>
+        <div class="eq left">12.3% of 146 = 12.3 × 146 / 100 = 17.958 g ≈ 18 g</div>
+        <p>18&nbsp;g is one mole of water.</p>
+        <div class="eq">CaC₂O₄·H₂O → CaC₂O₄ + H₂O</div>
+        <p>Solid remaining: <b>anhydrous calcium oxalate, CaC₂O₄</b> · Mass remaining: 100 − 12.3 = <b>87.7%</b></p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="disc">II</div>
+      <div>
+        <div class="meta">400–500 °C · −19.2%</div>
+        <h3>Loss of carbon monoxide</h3>
+        <div class="eq left">19.2% of 146 = 19.2 × 146 / 100 = 28.032 g ≈ 28 g</div>
+        <p>28&nbsp;g is one mole of carbon monoxide, CO.</p>
+        <div class="eq">CaC₂O₄ → CaCO₃ + CO</div>
+        <p>Solid remaining: <b>calcium carbonate, CaCO₃</b> · Cumulative loss 31.5% · Mass remaining: <b>68.5%</b></p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="disc">III</div>
+      <div>
+        <div class="meta">700–850 °C · −30.1%</div>
+        <h3>Loss of carbon dioxide</h3>
+        <div class="eq left">30.1% of 146 = 30.1 × 146 / 100 = 43.946 g ≈ 44 g</div>
+        <p>44&nbsp;g is one mole of carbon dioxide, CO₂.</p>
+        <div class="eq">CaCO₃ → CaO + CO₂</div>
+        <p>Solid remaining: <b>calcium oxide, CaO</b> · Cumulative loss 61.6% · Final residue: <b>38.4%</b></p>
+      </div>
+    </div>
+
+    <h3>Summary</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Stage</th><th>Approx. temp.</th><th>Loss</th><th>Species lost</th><th>Solid after stage</th><th>Mass remaining</th></tr></thead>
+      <tbody>
+        <tr><td>Initial</td><td>—</td><td>—</td><td>—</td><td>CaC₂O₄·H₂O</td><td>100%</td></tr>
+        <tr><td>I</td><td>100–250 °C</td><td>12.3%</td><td>H₂O</td><td>CaC₂O₄</td><td>87.7%</td></tr>
+        <tr><td>II</td><td>400–500 °C</td><td>19.2%</td><td>CO</td><td>CaCO₃</td><td>68.5%</td></tr>
+        <tr><td>III</td><td>700–850 °C</td><td>30.1%</td><td>CO₂</td><td>CaO</td><td>38.4%</td></tr>
+      </tbody>
+    </table></div>
+
+    <figure>
+      <svg viewBox="0 0 640 400" role="img" aria-label="Thermogram of calcium oxalate monohydrate: mass remaining falls from 100 to 87.7 to 68.5 to 38.4 percent in three steps">
+        <line class="grid" x1="70" y1="90" x2="600" y2="90"/>
+        <line class="grid" x1="70" y1="165" x2="600" y2="165"/>
+        <line class="grid" x1="70" y1="240" x2="600" y2="240"/>
+        <line class="axis" x1="70" y1="40" x2="70" y2="340"/>
+        <line class="axis" x1="70" y1="340" x2="600" y2="340"/>
+        <text class="lbl-ink" x="8" y="30">% remaining</text>
+        <text class="lbl" x="30" y="72">100</text>
+        <text class="lbl" x="36" y="110">87.7</text>
+        <text class="lbl" x="36" y="168">68.5</text>
+        <text class="lbl" x="36" y="258">38.4</text>
+        <text class="lbl" x="70" y="362">0</text>
+        <text class="lbl" x="168" y="362">250</text>
+        <text class="lbl" x="298" y="362">500</text>
+        <text class="lbl" x="448" y="362">750</text>
+        <text class="lbl" x="545" y="362">900 °C</text>
+        <!-- y = 340 - pct*2.72 : 100->68, 87.7->101, 68.5->154, 38.4->236 -->
+        <path class="curve" d="M78,68 L150,68 C172,70 182,92 205,100 L300,101 C322,103 332,140 355,152 L448,154 C472,156 484,214 508,233 L596,236"/>
+        <text class="lbl-blue" x="92" y="56">CaC₂O₄·H₂O</text>
+        <text class="lbl-heat" x="160" y="86">−H₂O</text>
+        <text class="lbl-blue" x="222" y="90">CaC₂O₄ · 87.7%</text>
+        <text class="lbl-heat" x="312" y="128">−CO</text>
+        <text class="lbl-blue" x="372" y="142">CaCO₃ · 68.5%</text>
+        <text class="lbl-heat" x="462" y="196">−CO₂</text>
+        <text class="lbl-blue" x="512" y="224">CaO · 38.4%</text>
+      </svg>
+      <figcaption><b>Fig. 4 — Qualitative thermogram of CaC₂O₄·H₂O</b> (% mass remaining vs temperature, 6&nbsp;°C min⁻¹). Three falls separated by plateaus: 100% → <b>87.7%</b> (−H₂O) → <b>68.5%</b> (−CO) → <b>38.4%</b> (−CO₂, leaving CaO).</figcaption>
+    </figure>
+
+    <h3>How to draw it</h3>
+    <p>Plot <b>% mass remaining</b> (vertical) against <b>temperature</b> (horizontal): a plateau near 100%, a fall to 87.7% (Stage I), a CaC₂O₄ plateau, a fall to 68.5% (Stage II), a CaCO₃ plateau, a fall to 38.4% (Stage III), then a final CaO plateau.</p>
+    <p><span class="badge web">WEB CHECK</span> Modern atomic masses give the same three theoretical losses — about 12.33%, 19.17% and 30.12%, leaving 38.38% CaO.</p>
+    <div class="callout warn">
+      <h3>Interpretation caution</h3>
+      <p><span class="badge web">WEB</span> Matching a loss to 18, 28 or 44&nbsp;g mol⁻¹ <i>suggests</i> H₂O, CO or CO₂, but mass alone does not uniquely prove gas identity — strong identification uses chemical knowledge and, where available, EGA such as TG–MS or TG–FTIR. Also, in air the evolved CO may oxidise to CO₂, changing the thermal effect seen by DTA/DSC even though the TG step is still CO leaving the solid.</p>
+    </div>
+  </section>
+
+  <section id="definitions">
+    <div class="sec-head"><span class="sec-num">8</span><h2>Important definitions</h2></div>
+    <p>Type to filter the glossary:</p>
+    <form class="searchbox" id="def-form" role="search" style="max-width:520px">
+      <input id="def-input" type="search" placeholder="Filter terms — e.g. plateau, crucible, standard…" aria-label="Filter definitions">
+      <button type="submit">Filter</button>
+    </form>
+    <div id="def-count" aria-live="polite"></div>
+    <dl class="defs" id="defs">
+      <div class="def-card"><dt>Thermal analysis</dt><dd>Measurement of a sample property as temperature changes under controlled conditions.</dd></div>
+      <div class="def-card"><dt>Thermogravimetry</dt><dd>Measurement of mass change versus temperature or time.</dd></div>
+      <div class="def-card"><dt>Thermogram / TG curve</dt><dd>Graph of mass or percentage mass against temperature or time.</dd></div>
+      <div class="def-card"><dt>DTG curve</dt><dd>First derivative of the TG curve — dm/dT or dm/dt.</dd></div>
+      <div class="def-card"><dt>Plateau</dt><dd>Region with no appreciable mass change; the solid present is comparatively stable.</dd></div>
+      <div class="def-card"><dt>Inflection point</dt><dd>Point where the TG slope changes, often indicating overlapping or successive processes.</dd></div>
+      <div class="def-card"><dt>Thermobalance</dt><dd>Precision balance system that records mass continuously during heating.</dd></div>
+      <div class="def-card"><dt>Furnace atmosphere</dt><dd>Gas or vacuum surrounding the sample during heating.</dd></div>
+      <div class="def-card"><dt>Static air</dt><dd>Air environment without a precisely metered gas supply.</dd></div>
+      <div class="def-card"><dt>Dynamic air</dt><dd>Air passed through the furnace at a measured flow rate.</dd></div>
+      <div class="def-card"><dt>Decrepitation</dt><dd>Spitting or spattering of a solid during heating, ejecting small particles.</dd></div>
+      <div class="def-card"><dt>Prehistory</dt><dd>Previous preparation, treatment and storage history of a sample.</dd></div>
+      <div class="def-card"><dt>Primary standard</dt><dd>Highly pure, stable substance used to standardise a titrant or prepare a solution of known concentration.</dd></div>
+      <div class="def-card"><dt>Weighing form</dt><dd>Stable chemical form in which an analyte or precipitate is finally weighed in gravimetric analysis.</dd></div>
+      <div class="def-card"><dt>Evolved gas analysis</dt><dd>Identification and/or measurement of gases released during thermal treatment.</dd></div>
+    </dl>
+  </section>
+
+  <section id="values">
+    <div class="sec-head"><span class="sec-num">9</span><h2>Important names, values &amp; examples</h2></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Lukaszewski &amp; Redfern</td><td>Criteria for good thermobalance design (only a–b in the PDF)</td></tr>
+        <tr><td>Wendlandt</td><td>Thermal stability of EDTA and Na₂EDTA·2H₂O</td></tr>
+        <tr><td>Blaedel &amp; Knight</td><td>Na₂EDTA·2H₂O can be dried safely at 80&nbsp;°C</td></tr>
+        <tr><td>Na₂EDTA·2H₂O dehydration begins</td><td>110–125&nbsp;°C</td></tr>
+        <tr><td>Book’s thermobalance range</td><td>−150 to 2400&nbsp;°C for some instruments of its period</td></tr>
+        <tr><td>CuSO₄·5H₂O dehydration loss</td><td>≈ 36.1% (5H₂O)</td></tr>
+        <tr><td>CuSO₄·5H₂O → CuO total loss</td><td>≈ 68.14% theoretical; ≈69–71% in the figure</td></tr>
+        <tr><td>CaC₂O₄·H₂O molar mass</td><td>≈ 146 g mol⁻¹</td></tr>
+        <tr><td>CaC₂O₄·H₂O Stage I</td><td>12.3% — H₂O (100–250&nbsp;°C)</td></tr>
+        <tr><td>CaC₂O₄·H₂O Stage II</td><td>19.2% — CO (400–500&nbsp;°C)</td></tr>
+        <tr><td>CaC₂O₄·H₂O Stage III</td><td>30.1% — CO₂ (700–850&nbsp;°C)</td></tr>
+        <tr><td>Final CaO residue</td><td>≈ 38.4%</td></tr>
+        <tr><td>Oxalate heating rate</td><td>6&nbsp;°C min⁻¹</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="exam">
+    <div class="sec-head"><span class="sec-num">10</span><h2>Exam points</h2></div>
+    <ol class="exam">
+      <li>TG measures <b>mass</b>, DTA measures <b>temperature difference</b>, DSC measures <b>heat-flow / energy difference</b>.</li>
+      <li>A TG plateau means no appreciable mass change — not necessarily that no physical transition is occurring.</li>
+      <li>Faster heating shifts decomposition to higher recorded temperatures and widens the decomposition interval.</li>
+      <li>Slower heating improves separation of intermediate steps.</li>
+      <li>Furnace atmosphere can change both decomposition temperature and reaction pathway.</li>
+      <li>CaCO₃ decomposes at higher temperature in CO₂ because CO₂ is a reaction product.</li>
+      <li>Flat crucibles let evolved gases escape more easily than deep cone-shaped crucibles.</li>
+      <li>Small sample mass and small particle size generally give cleaner TG curves.</li>
+      <li>Sample source and preparation history must be recorded.</li>
+      <li>TG can determine safe drying temperatures for primary standards.</li>
+      <li>Na₂EDTA·2H₂O begins dehydrating at 110–125&nbsp;°C but can be dried at 80&nbsp;°C.</li>
+      <li>Calcium oxalate monohydrate loses H₂O, then CO, then CO₂, finally leaving CaO.</li>
+      <li>Percentage losses in a multi-stage TG problem are normally calculated relative to the <b>original sample mass</b>, unless the question states otherwise.</li>
+      <li>TG conditions — heating rate, atmosphere, sample mass, particle size, crucible — must be reported for results to be comparable.</li>
+    </ol>
+  </section>
+
+  <section id="practice">
+    <div class="sec-head"><span class="sec-num">11</span><h2>Practice questions</h2></div>
+    <p>Try each answer in your head first, then tap to reveal.</p>
+
+    <details class="qa"><summary><span class="q">Q1</span> What does TG measure?<span class="tap">tap to reveal</span></summary><div class="ans"><p>Change in sample mass as a function of temperature or time, under a controlled temperature programme and atmosphere.</p></div></details>
+    <details class="qa"><summary><span class="q">Q2</span> How do DTA and DSC differ?<span class="tap">tap to reveal</span></summary><div class="ans"><p>DTA measures the temperature difference between sample and reference. DSC measures the difference in heat-flow or energy input between sample and reference.</p></div></details>
+    <details class="qa"><summary><span class="q">Q3</span> What does a plateau on a TG curve indicate?<span class="tap">tap to reveal</span></summary><div class="ans"><p>A temperature region in which the sample undergoes no appreciable mass change and the solid present is comparatively stable.</p></div></details>
+    <details class="qa"><summary><span class="q">Q4</span> Why does faster heating give a higher decomposition temperature?<span class="tap">tap to reveal</span></summary><div class="ans"><p>Heat transfer and chemical reaction require time. The furnace temperature rises before the sample completely reacts, so the recorded decomposition shifts to a higher temperature and may overlap with neighbouring steps.</p></div></details>
+    <details class="qa"><summary><span class="q">Q5</span> Why is CaCO₃ more stable in CO₂ than in nitrogen?<span class="tap">tap to reveal</span></summary><div class="ans"><p>CO₂ is a product of CaCO₃ decomposition. A high CO₂ pressure shifts the equilibrium toward CaCO₃, requiring a higher temperature for decomposition.</p></div></details>
+    <details class="qa"><summary><span class="q">Q6</span> Name the three common TG atmospheres given in the PDF.<span class="tap">tap to reveal</span></summary><div class="ans"><p>Static air, dynamic air and oxygen-free nitrogen.</p></div></details>
+    <details class="qa"><summary><span class="q">Q7</span> Why is a flat crucible preferred?<span class="tap">tap to reveal</span></summary><div class="ans"><p>Evolved gases can diffuse away more easily, reducing gas build-up around and within the sample.</p></div></details>
+    <details class="qa"><summary><span class="q">Q8</span> Why should a small sample and small particles be used?<span class="tap">tap to reveal</span></summary><div class="ans"><p>They reduce temperature gradients, gas-diffusion problems, self-heating or self-cooling effects and distortion of the TG curve.</p></div></details>
+    <details class="qa"><summary><span class="q">Q9</span> A hydrate of molar mass 146 g mol⁻¹ loses 12.3% in one stage. Identify the likely species lost.<span class="tap">tap to reveal</span></summary><div class="ans"><div class="eq">12.3 × 146 / 100 = 17.958 ≈ 18 g mol⁻¹</div><p>The species is most likely H₂O.</p></div></details>
+    <details class="qa"><summary><span class="q">Q10</span> Write the three reactions in the TG decomposition of CaC₂O₄·H₂O.<span class="tap">tap to reveal</span></summary><div class="ans"><div class="eq left">CaC₂O₄·H₂O → CaC₂O₄ + H₂O<br>CaC₂O₄ → CaCO₃ + CO<br>CaCO₃ → CaO + CO₂</div></div></details>
+    <details class="qa"><summary><span class="q">Q11</span> Why is TG useful for primary standards?<span class="tap">tap to reveal</span></summary><div class="ans"><p>It shows absorbed moisture, dehydration and decomposition temperatures, allowing the analyst to choose a safe drying temperature and confirm thermal stability.</p></div></details>
+    <details class="qa"><summary><span class="q">Q12</span> What is DTG?<span class="tap">tap to reveal</span></summary><div class="ans"><p>Derivative thermogravimetry — a plot of dm/dT or dm/dt, showing the rate of mass change.</p></div></details>
+  </section>
+
+  <section id="revision">
+    <div class="sec-head"><span class="sec-num">12</span><h2>Quick revision</h2></div>
+    <div class="revision">
+      <h3>The whole chapter on one screen</h3>
+      <ul>
+        <li><b>TG:</b> mass vs temperature/time.</li>
+        <li><b>DTA:</b> sample–reference temperature difference.</li>
+        <li><b>DSC:</b> sample–reference heat-flow difference.</li>
+        <li><b>EGA:</b> identity/amount of evolved gases.</li>
+        <li><b>Plateau:</b> stable mass. <b>Slope:</b> mass loss.</li>
+        <li><b>Fast heating:</b> higher, broader decomposition; steps may merge.</li>
+        <li><b>Slow heating:</b> better resolution of intermediates.</li>
+        <li><b>Atmosphere:</b> can shift equilibrium and change reactions.</li>
+        <li><b>Flat crucible:</b> easier gas escape.</li>
+        <li><b>Small sample, small particles:</b> cleaner results.</li>
+        <li><b>CuSO₄·5H₂O:</b> loses 36.1% as 5H₂O → CuSO₄ plateau.</li>
+        <li><b>CaC₂O₄·H₂O:</b> H₂O → CO → CO₂, leaving 38.4% CaO.</li>
+        <li><b>Na₂EDTA·2H₂O:</b> dry safely at 80&nbsp;°C; dehydration begins 110–125&nbsp;°C.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer id="sources">
+    <h2>Sources used for web verification</h2>
+    <p>Everything marked <span class="badge pdf">PDF</span> comes from <span class="mono">TGA_analysis.pdf</span> (7 scanned pages, all reviewed; intervening chapter pages missing — see the coverage note at the top). Items marked <span class="badge web">WEB</span> were checked or added from these sources:</p>
+    <p class="src"><span>IUPAC Analytical Compendium — thermal analysis nomenclature</span><a href="https://old.iupac.org/publications/analytical_compendium/Cha05sec2.pdf">https://old.iupac.org/publications/analytical_compendium/Cha05sec2.pdf</a></p>
+    <p class="src"><span>ICTAC–IUPAC thermal analysis nomenclature (2014)</span><a href="http://www.ictac.org/ICTAC-IUPAC-TA_Nomenclature_2014.pdf">http://www.ictac.org/ICTAC-IUPAC-TA_Nomenclature_2014.pdf</a></p>
+    <p class="src"><span>Shimadzu — what is thermal analysis?</span><a href="https://www.shimadzu.com/an/service-support/technical-support/thermal/overview/whatis_thermal.html">https://www.shimadzu.com/an/service-support/technical-support/thermal/overview/whatis_thermal.html</a></p>
+    <p class="src"><span>Copper sulphate dehydration/decomposition study (PMC)</span><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10972427/">https://pmc.ncbi.nlm.nih.gov/articles/PMC10972427/</a></p>
+    <p class="src"><span>TA Instruments — TGA theory &amp; applications</span><a href="https://www.tainstruments.com/wp-content/uploads/TGA-Theory-Applications_PHL.pdf">https://www.tainstruments.com/wp-content/uploads/TGA-Theory-Applications_PHL.pdf</a></p>
+    <p class="src"><span>Calcium oxalate TG losses — university notes (IGNTU)</span><a href="https://www.igntu.ac.in/eContent/BPharma-8Sem-DrKSRAO.pdf">https://www.igntu.ac.in/eContent/BPharma-8Sem-DrKSRAO.pdf</a></p>
+    <p class="src"><span>TGA teaching slides (CSJM University)</span><a href="https://gyansanchay.csjmu.ac.in/wp-content/uploads/2021/11/TGA.pptx">https://gyansanchay.csjmu.ac.in/wp-content/uploads/2021/11/TGA.pptx</a></p>
+    <a class="totop" href="#top">↑ Back to top</a>
+  </footer>
+
+</main>
+
+<script>
+// Reading progress
+(function(){
+  var bar=document.getElementById('progress');
+  function update(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?(h.scrollTop/max*100):0)+'%';
+  }
+  document.addEventListener('scroll',update,{passive:true});
+  update();
+})();
+
+// Search across sections
+(function(){
+  var form=document.getElementById('search-form');
+  var input=document.getElementById('search-input');
+  var out=document.getElementById('search-results');
+  var sections=Array.prototype.slice.call(document.querySelectorAll('main section, main footer'));
+  function run(q){
+    q=q.trim().toLowerCase();
+    out.innerHTML='';
+    if(q.length<2)return;
+    var hits=0;
+    sections.forEach(function(s){
+      var text=(s.innerText||s.textContent).replace(/\s+/g,' ');
+      var idx=text.toLowerCase().indexOf(q);
+      if(idx===-1)return;
+      hits++;
+      var head=s.querySelector('h2');
+      var title=head?head.textContent:'Section';
+      var start=Math.max(0,idx-60);
+      var snippet=(start>0?'…':'')+text.slice(start,idx+q.length+80)+'…';
+      var a=document.createElement('a');
+      a.href='#'+s.id;
+      var strong=document.createElement('strong');strong.textContent=title;
+      var span=document.createElement('span');span.textContent=snippet;
+      a.appendChild(strong);a.appendChild(span);
+      a.addEventListener('click',function(){out.innerHTML='';});
+      out.appendChild(a);
+    });
+    if(!hits){
+      var p=document.createElement('a');
+      p.textContent='No matches for “'+q+'” in these notes.';
+      out.appendChild(p);
+    }
+  }
+  form.addEventListener('submit',function(e){e.preventDefault();run(input.value);});
+  input.addEventListener('input',function(){run(input.value);});
+  // Jumping via contents should not leave results pinned over the target
+  document.querySelectorAll('.chips a, .mobile-contents a').forEach(function(a){
+    a.addEventListener('click',function(){
+      out.innerHTML='';
+      var d=a.closest('details'); if(d)d.removeAttribute('open');
+    });
+  });
+})();
+
+// Definition filter
+(function(){
+  var form=document.getElementById('def-form');
+  var input=document.getElementById('def-input');
+  var cards=Array.prototype.slice.call(document.querySelectorAll('.def-card'));
+  var count=document.getElementById('def-count');
+  function apply(){
+    var q=input.value.trim().toLowerCase();
+    var shown=0;
+    cards.forEach(function(c){
+      var match=!q||c.textContent.toLowerCase().indexOf(q)!==-1;
+      c.hidden=!match;
+      if(match)shown++;
+    });
+    count.textContent=q?('Showing '+shown+' of '+cards.length+' terms matching “'+input.value.trim()+'”.'):'';
+  }
+  form.addEventListener('submit',function(e){e.preventDefault();apply();});
+  input.addEventListener('input',apply);
+})();
+</script>
+</body>
+</html>
